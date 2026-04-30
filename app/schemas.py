@@ -32,7 +32,6 @@ class CalculationCreate(BaseModel):
     a: float
     b: float
     type: Literal["Add", "Sub", "Multiply", "Divide"]
-    user_id: Optional[int] = None
 
     @model_validator(mode="after")
     def validate_divide_by_zero(self):

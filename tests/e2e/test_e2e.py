@@ -1,5 +1,6 @@
 # tests/e2e/test_e2e.py
 
+import time
 import pytest  # Import the pytest framework for writing and running tests
 
 # The following decorators and functions define E2E tests for the FastAPI calculator application.
@@ -75,10 +76,12 @@ def test_register_success(page, fastapi_server):
     This test simulates a user filling out the registration form with valid data.
     It verifies that the application responds with a success message and stores the JWT.
     """
+    unique = str(int(time.time()))
+
     page.goto("http://localhost:8000/register")
 
-    page.fill("#username", "dariel")
-    page.fill("#email", "dariel@example.com")
+    page.fill("#username", f"dariel_{unique}")
+    page.fill("#email", f"dariel_{unique}@example.com")
     page.fill("#password", "secret123")
     page.fill("#confirmPassword", "secret123")
 
@@ -98,10 +101,12 @@ def test_register_short_password(page, fastapi_server):
     This test ensures that the front-end validation prevents weak passwords
     and displays an appropriate error message.
     """
+    unique = str(int(time.time()))
+
     page.goto("http://localhost:8000/register")
 
-    page.fill("#username", "dariel2")
-    page.fill("#email", "dariel2@example.com")
+    page.fill("#username", f"dariel_short_{unique}")
+    page.fill("#email", f"dariel_short_{unique}@example.com")
     page.fill("#password", "123")
     page.fill("#confirmPassword", "123")
 
@@ -121,11 +126,13 @@ def test_login_success(page, fastapi_server):
     This test first registers a new user, then attempts to log in with valid credentials.
     It verifies that the login process succeeds and returns a success message.
     """
+    unique = str(int(time.time()))
+
     # Register user first
     page.goto("http://localhost:8000/register")
 
-    page.fill("#username", "dariel3")
-    page.fill("#email", "dariel3@example.com")
+    page.fill("#username", f"dariel_login_{unique}")
+    page.fill("#email", f"dariel_login_{unique}@example.com")
     page.fill("#password", "secret123")
     page.fill("#confirmPassword", "secret123")
 
@@ -138,7 +145,7 @@ def test_login_success(page, fastapi_server):
     # Then login
     page.goto("http://localhost:8000/login")
 
-    page.fill("#email", "dariel3@example.com")
+    page.fill("#email", f"dariel_login_{unique}@example.com")
     page.fill("#password", "secret123")
 
     page.click("button:text('Login')")
@@ -157,11 +164,13 @@ def test_login_wrong_password(page, fastapi_server):
     This test verifies that the application correctly rejects invalid login attempts
     and displays an error message.
     """
+    unique = str(int(time.time()))
+
     # Register user first
     page.goto("http://localhost:8000/register")
 
-    page.fill("#username", "dariel4")
-    page.fill("#email", "dariel4@example.com")
+    page.fill("#username", f"dariel_wrong_{unique}")
+    page.fill("#email", f"dariel_wrong_{unique}@example.com")
     page.fill("#password", "secret123")
     page.fill("#confirmPassword", "secret123")
 
@@ -174,7 +183,7 @@ def test_login_wrong_password(page, fastapi_server):
     # Attempt login with wrong password
     page.goto("http://localhost:8000/login")
 
-    page.fill("#email", "dariel4@example.com")
+    page.fill("#email", f"dariel_wrong_{unique}@example.com")
     page.fill("#password", "wrongpass")
 
     page.click("button:text('Login')")
