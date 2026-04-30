@@ -13,13 +13,12 @@ from app.models import User, Calculation
 from app.schemas import (
     UserCreate,
     UserLogin,
-    UserRead,
     TokenResponse,
     CalculationCreate,
     CalculationUpdate,
     CalculationRead,
 )
-from app.security import hash_password, verify_password, create_access_token
+from app.security import hash_password, verify_password, create_access_token, get_current_user
 from app.factory import CalculationFactory
 
 logging.basicConfig(level=logging.INFO)
@@ -77,6 +76,11 @@ async def register_page(request: Request):
 @app.get("/login")
 async def login_page(request: Request):
     return templates.TemplateResponse("login.html", {"request": request})
+
+
+@app.get("/calculations-page")
+async def calculations_page(request: Request):
+    return templates.TemplateResponse("calculations.html", {"request": request})
 
 
 @app.post("/add", response_model=OperationResponse, responses={400: {"model": ErrorResponse}})
@@ -151,25 +155,36 @@ def login_user(user: UserLogin, db: Session = Depends(get_db)):
 
 
 @app.get("/calculations", response_model=list[CalculationRead])
-def browse_calculations(db: Session = Depends(get_db)):
-    return db.query(Calculation).all()
+def browse_calculations(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return db.query(Calculation).filter(Calculation.user_id == current_user.id).all()
 
 
-@app.get("/calculations/{calculation_id}", response_model=CalculationRead, responses={404: {"model": ErrorResponse}})
-def read_calculation(calculation_id: int, db: Session = Depends(get_db)):
-    calculation = db.query(Calculation).filter(Calculation.id == calculation_id).first()
+@app.get("/calculations/{calculation_id}", response_model=CalculationRead)
+def read_calculation(
+    calculation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    calculation = db.query(Calculation).filter(
+        Calculation.id == calculation_id,
+        Calculation.user_id == current_user.id
+    ).first()
+
     if not calculation:
         raise HTTPException(status_code=404, detail="Calculation not found")
+
     return calculation
 
 
-@app.post("/calculations", response_model=CalculationRead, responses={400: {"model": ErrorResponse}})
-def add_calculation(calculation: CalculationCreate, db: Session = Depends(get_db)):
-    if calculation.user_id is not None:
-        existing_user = db.query(User).filter(User.id == calculation.user_id).first()
-        if not existing_user:
-            raise HTTPException(status_code=400, detail="User does not exist")
-
+@app.post("/calculations", response_model=CalculationRead)
+def add_calculation(
+    calculation: CalculationCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
     result = CalculationFactory.compute(calculation.a, calculation.b, calculation.type)
 
     db_calculation = Calculation(
@@ -177,21 +192,36 @@ def add_calculation(calculation: CalculationCreate, db: Session = Depends(get_db
         b=calculation.b,
         type=calculation.type,
         result=result,
-        user_id=calculation.user_id,
+        user_id=current_user.id,
     )
+
     db.add(db_calculation)
     db.commit()
     db.refresh(db_calculation)
+
     return db_calculation
 
 
-@app.put("/calculations/{calculation_id}", response_model=CalculationRead, responses={404: {"model": ErrorResponse}, 400: {"model": ErrorResponse}})
-def edit_calculation(calculation_id: int, calculation_update: CalculationUpdate, db: Session = Depends(get_db)):
-    calculation = db.query(Calculation).filter(Calculation.id == calculation_id).first()
+@app.put("/calculations/{calculation_id}", response_model=CalculationRead)
+def edit_calculation(
+    calculation_id: int,
+    calculation_update: CalculationUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    calculation = db.query(Calculation).filter(
+        Calculation.id == calculation_id,
+        Calculation.user_id == current_user.id
+    ).first()
+
     if not calculation:
         raise HTTPException(status_code=404, detail="Calculation not found")
 
-    result = CalculationFactory.compute(calculation_update.a, calculation_update.b, calculation_update.type)
+    result = CalculationFactory.compute(
+        calculation_update.a,
+        calculation_update.b,
+        calculation_update.type
+    )
 
     calculation.a = calculation_update.a
     calculation.b = calculation_update.b
@@ -200,17 +230,27 @@ def edit_calculation(calculation_id: int, calculation_update: CalculationUpdate,
 
     db.commit()
     db.refresh(calculation)
+
     return calculation
 
 
-@app.delete("/calculations/{calculation_id}", responses={404: {"model": ErrorResponse}})
-def delete_calculation(calculation_id: int, db: Session = Depends(get_db)):
-    calculation = db.query(Calculation).filter(Calculation.id == calculation_id).first()
+@app.delete("/calculations/{calculation_id}")
+def delete_calculation(
+    calculation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    calculation = db.query(Calculation).filter(
+        Calculation.id == calculation_id,
+        Calculation.user_id == current_user.id
+    ).first()
+
     if not calculation:
         raise HTTPException(status_code=404, detail="Calculation not found")
 
     db.delete(calculation)
     db.commit()
+
     return {"message": "Calculation deleted successfully"}
 
 

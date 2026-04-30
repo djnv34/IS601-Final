@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Calculations</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to right, #e6ecf5, #dce6f2);
+      margin: 0;
+      padding: 40px;
+    }
+
+    .container {
+      background: white;
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.25);
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 42px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      box-sizing: border-box;
+    }
+
+    button {
+      padding: 12px 18px;
+      background-color: #2a8f3c;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 5px;
+    }
+
+    button:hover {
+      background-color: #218838;
+    }
+
+    .calculation {
+      border: 1px solid #ddd;
+      padding: 15px;
+      margin-top: 15px;
+      border-radius: 10px;
+      background-color: #f9fafb;
+    }
+
+    #message {
+      text-align: center;
+      font-weight: bold;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>My Calculations</h1>
+
+    <form id="calculationForm">
+      <input id="a" type="number" placeholder="First number" required>
+      <input id="b" type="number" placeholder="Second number" required>
+
+      <select id="type" required>
+        <option value="Add">Add</option>
+        <option value="Sub">Sub</option>
+        <option value="Multiply">Multiply</option>
+        <option value="Divide">Divide</option>
+      </select>
+
+      <button type="submit">Add Calculation</button>
+    </form>
+
+    <p id="message"></p>
+
+    <h2>Saved Calculations</h2>
+    <div id="calculationsList"></div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem("token");
+    const message = document.getElementById("message");
+
+    if (!token) {
+      message.innerText = "You must login first.";
+    }
+
+    async function loadCalculations() {
+      const response = await fetch("/calculations", {
+        headers: {
+          "Authorization": "Bearer " + token
+        }
+      });
+
+      const data = await response.json();
+      const list = document.getElementById("calculationsList");
+      list.innerHTML = "";
+
+      if (!response.ok) {
+        message.innerText = data.error || "Could not load calculations.";
+        return;
+      }
+
+      data.forEach(calc => {
+        const div = document.createElement("div");
+        div.className = "calculation";
+        div.innerHTML = `
+          <p><strong>ID:</strong> ${calc.id}</p>
+          <p>${calc.a} ${calc.type} ${calc.b} = ${calc.result}</p>
+
+          <input id="a-${calc.id}" type="number" value="${calc.a}">
+          <input id="b-${calc.id}" type="number" value="${calc.b}">
+          <select id="type-${calc.id}">
+            <option value="Add" ${calc.type === "Add" ? "selected" : ""}>Add</option>
+            <option value="Sub" ${calc.type === "Sub" ? "selected" : ""}>Sub</option>
+            <option value="Multiply" ${calc.type === "Multiply" ? "selected" : ""}>Multiply</option>
+            <option value="Divide" ${calc.type === "Divide" ? "selected" : ""}>Divide</option>
+          </select>
+
+          <button onclick="updateCalculation(${calc.id})">Update</button>
+          <button onclick="deleteCalculation(${calc.id})">Delete</button>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    document.getElementById("calculationForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const a = parseFloat(document.getElementById("a").value);
+      const b = parseFloat(document.getElementById("b").value);
+      const type = document.getElementById("type").value;
+
+      if (type === "Divide" && b === 0) {
+        message.innerText = "Cannot divide by zero.";
+        return;
+      }
+
+      const response = await fetch("/calculations", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({ a, b, type })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        message.innerText = "Calculation added successfully.";
+        document.getElementById("calculationForm").reset();
+        loadCalculations();
+      } else {
+        message.innerText = data.error || "Failed to add calculation.";
+      }
+    });
+
+    async function updateCalculation(id) {
+      const a = parseFloat(document.getElementById(`a-${id}`).value);
+      const b = parseFloat(document.getElementById(`b-${id}`).value);
+      const type = document.getElementById(`type-${id}`).value;
+
+      if (type === "Divide" && b === 0) {
+        message.innerText = "Cannot divide by zero.";
+        return;
+      }
+
+      const response = await fetch(`/calculations/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({ a, b, type })
+      });
+
+      if (response.ok) {
+        message.innerText = "Calculation updated successfully.";
+        loadCalculations();
+      } else {
+        message.innerText = "Failed to update calculation.";
+      }
+    }
+
+    async function deleteCalculation(id) {
+      const response = await fetch(`/calculations/${id}`, {
+        method: "DELETE",
+        headers: {
+          "Authorization": "Bearer " + token
+        }
+      });
+
+      if (response.ok) {
+        message.innerText = "Calculation deleted successfully.";
+        loadCalculations();
+      } else {
+        message.innerText = "Failed to delete calculation.";
+      }
+    }
+
+    if (token) {
+      loadCalculations();
+    }
+  </script>
+</body>
+</html>

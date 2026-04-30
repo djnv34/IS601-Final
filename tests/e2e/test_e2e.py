@@ -192,3 +192,92 @@ def test_login_wrong_password(page, fastapi_server):
         "document.querySelector('#message') && document.querySelector('#message').innerText !== ''"
     )
     assert "Invalid credentials" in page.inner_text("#message")
+
+
+# ---------------------------------------------------
+# CALCULATION BREAD TESTS
+# ---------------------------------------------------
+
+
+@pytest.mark.e2e
+def test_calculation_bread_flow(page, fastapi_server):
+    """
+    Test full BREAD flow for calculations from the front-end.
+
+    This test registers a user, stores the JWT, opens the calculations page,
+    adds a calculation, verifies it appears, updates it, and then deletes it.
+    """
+    unique = str(int(time.time()))
+
+    # Register user first so the JWT is stored in localStorage.
+    page.goto("http://localhost:8000/register")
+
+    page.fill("#username", f"bread_user_{unique}")
+    page.fill("#email", f"bread_user_{unique}@example.com")
+    page.fill("#password", "secret123")
+    page.fill("#confirmPassword", "secret123")
+
+    page.click("button:text('Register')")
+
+    page.wait_for_function(
+        "document.querySelector('#message') && document.querySelector('#message').innerText !== ''"
+    )
+    assert "Registration successful" in page.inner_text("#message")
+
+    # Open the calculations page.
+    page.goto("http://localhost:8000/calculations-page")
+
+    # Add a calculation.
+    page.fill("#a", "10")
+    page.fill("#b", "5")
+    page.select_option("#type", "Add")
+    page.click("button:text('Add Calculation')")
+
+    page.wait_for_function(
+        "document.querySelector('#message') && document.querySelector('#message').innerText.includes('added')"
+    )
+
+    assert "Calculation added successfully." in page.inner_text("#message")
+    assert "15" in page.inner_text("#calculationsList")
+
+    # Update the calculation.
+    page.fill("input[id^='a-']", "20")
+    page.fill("input[id^='b-']", "5")
+    page.select_option("select[id^='type-']", "Sub")
+    page.click("button:text('Update')")
+
+    page.wait_for_function(
+        "document.querySelector('#message') && document.querySelector('#message').innerText.includes('updated')"
+    )
+
+    assert "Calculation updated successfully." in page.inner_text("#message")
+    assert "15" in page.inner_text("#calculationsList")
+
+    # Delete the calculation.
+    page.click("button:text('Delete')")
+
+    page.wait_for_function(
+        "document.querySelector('#message') && document.querySelector('#message').innerText.includes('deleted')"
+    )
+
+    assert "Calculation deleted successfully." in page.inner_text("#message")
+
+
+@pytest.mark.e2e
+def test_calculations_requires_login(page, fastapi_server):
+    """
+    Test that the calculations page shows a login warning when no JWT token exists.
+
+    This test clears localStorage, opens the calculations page, and verifies
+    that the user is told to log in before using calculation features.
+    """
+    page.goto("http://localhost:8000/login")
+    page.evaluate("localStorage.clear()")
+
+    page.goto("http://localhost:8000/calculations-page")
+
+    page.wait_for_function(
+        "document.querySelector('#message') && document.querySelector('#message').innerText !== ''"
+    )
+
+    assert "You must login first." in page.inner_text("#message")
