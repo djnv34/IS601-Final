@@ -1,6 +1,6 @@
-# JWT Login/Registration with Client-Side Validation & Playwright E2E
+# Complete BREAD Functionality for Calculations
 
-This project implements JWT-based authentication for user registration and login. Additionally, it has front-end pages for registration and login, implement Playwright E2E tests, and maintain a CI/CD pipeline for automated testing and deployment to Docker Hub.
+This project implements BREAD (Browse, Read, Edit, Add, Delete) endpoints for calculations. The goal is to handle calculation data (such as operations and operands) for a user, ensuring proper backend and front-end functionality, with testing and CI/CD integration.
 
 
 ## Run Tests Locally
@@ -32,14 +32,14 @@ pytest -v
 
 5. Docker Hub Image Link:
 ```bash
-https://hub.docker.com/r/daril26/assignment13
+https://hub.docker.com/r/daril26/assignment14
 ```
 
 6. Site Links:
 ```bash
 http://localhost:8000/register
 http://localhost:8000/login
-http://localhost:8000/docs
+http://localhost:8000/calculations-page
 ```
 
 
