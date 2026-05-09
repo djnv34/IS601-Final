@@ -281,3 +281,100 @@ def test_calculations_requires_login(page, fastapi_server):
     )
 
     assert "You must login first." in page.inner_text("#message")
+    
+    # ---------------------------------------------------
+# PROFILE AND PASSWORD CHANGE TESTS
+# ---------------------------------------------------
+
+
+@pytest.mark.e2e
+def test_profile_update_and_password_change(page, fastapi_server):
+    """
+    Test profile update and password change from the front-end.
+
+    This test registers a user, opens the profile page, updates profile info,
+    changes the password, and confirms the user can log in with the new password.
+    """
+    unique = str(int(time.time()))
+
+    # Register user first so the JWT is stored in localStorage.
+    page.goto("http://localhost:8000/register")
+
+    page.fill("#username", f"profile_e2e_{unique}")
+    page.fill("#email", f"profile_e2e_{unique}@example.com")
+    page.fill("#password", "secret123")
+    page.fill("#confirmPassword", "secret123")
+
+    page.click("button:text('Register')")
+
+    page.wait_for_function(
+        "document.querySelector('#message') && document.querySelector('#message').innerText !== ''"
+    )
+
+    assert "Registration successful" in page.inner_text("#message")
+
+    # Open the profile page.
+    page.goto("http://localhost:8000/profile")
+
+    page.wait_for_selector("#username")
+
+    # Update profile information.
+    page.fill("#username", f"profile_updated_{unique}")
+    page.fill("#email", f"profile_updated_{unique}@example.com")
+
+    page.click("button:text('Update Profile')")
+
+    page.wait_for_function(
+        "document.querySelector('#message') && document.querySelector('#message').innerText.includes('Profile updated')"
+    )
+
+    assert "Profile updated successfully" in page.inner_text("#message")
+
+    # Change password.
+    page.fill("#currentPassword", "secret123")
+    page.fill("#newPassword", "newsecret123")
+
+    page.click("button:text('Change Password')")
+
+    page.wait_for_function(
+        "document.querySelector('#message') && document.querySelector('#message').innerText.includes('Password changed')"
+    )
+
+    assert "Password changed successfully" in page.inner_text("#message")
+
+    # Clear old token and confirm user can log in with the new password.
+    page.evaluate("localStorage.clear()")
+
+    page.goto("http://localhost:8000/login")
+
+    page.fill("#email", f"profile_updated_{unique}@example.com")
+    page.fill("#password", "newsecret123")
+
+    page.click("button:text('Login')")
+
+    page.wait_for_function(
+        "document.querySelector('#message') && document.querySelector('#message').innerText !== ''"
+    )
+
+    assert "Login successful" in page.inner_text("#message")
+
+
+@pytest.mark.e2e
+def test_profile_requires_login(page, fastapi_server):
+    """
+    Test that the profile page shows a login warning when no JWT token exists.
+
+    This test clears localStorage, opens the profile page, and verifies
+    that the user is told to log in before using profile features.
+    """
+    page.goto("http://localhost:8000/login")
+    page.evaluate("localStorage.clear()")
+
+    page.goto("http://localhost:8000/profile")
+
+    page.wait_for_function(
+        "document.querySelector('#message') && document.querySelector('#message').innerText !== ''"
+    )
+
+    assert "You must login first." in page.inner_text("#message")
+    

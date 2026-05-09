@@ -110,6 +110,6 @@ jobs:
           context: .
           push: true
           tags: |
-            daril26/finalProject:latest
-            daril26/finalProject:${{ github.sha }}
+            daril26/finalproject:latest
+            daril26/finalproject:${{ github.sha }}
           platforms: linux/amd64,linux/arm64

@@ -1,6 +1,6 @@
-# Complete BREAD Functionality for Calculations
+# Final Feature: User Profile and Password Change
 
-This project implements BREAD (Browse, Read, Edit, Add, Delete) endpoints for calculations. The goal is to handle calculation data (such as operations and operands) for a user, ensuring proper backend and front-end functionality, with testing and CI/CD integration.
+This final feature adds a profile page where authenticated users can update their username/email and change their password securely.
 
 
 ## Run Tests Locally
@@ -25,6 +25,11 @@ docker-compose up --build
 pytest tests/e2e/ -v
 ```
 
+3. Run Profile Tests:
+```bash
+pytest tests/integration/test_profile.py -v
+```
+
 4. Run all tests:
 ```bash
 pytest -v
@@ -32,7 +37,7 @@ pytest -v
 
 5. Docker Hub Image Link:
 ```bash
-https://hub.docker.com/r/daril26/assignment14
+https://hub.docker.com/r/daril26/finalProject
 ```
 
 6. Site Links:
@@ -40,6 +45,7 @@ https://hub.docker.com/r/daril26/assignment14
 http://localhost:8000/register
 http://localhost:8000/login
 http://localhost:8000/calculations-page
+http://localhost:8000/profile
 ```
 
 
