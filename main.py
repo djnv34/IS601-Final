@@ -14,6 +14,9 @@ from app.schemas import (
     UserCreate,
     UserLogin,
     TokenResponse,
+    ProfileRead,
+    ProfileUpdate,
+    PasswordChange,
     CalculationCreate,
     CalculationUpdate,
     CalculationRead,
@@ -81,6 +84,11 @@ async def login_page(request: Request):
 @app.get("/calculations-page")
 async def calculations_page(request: Request):
     return templates.TemplateResponse("calculations.html", {"request": request})
+
+
+@app.get("/profile")
+async def profile_page(request: Request):
+    return templates.TemplateResponse("profile.html", {"request": request})
 
 
 @app.post("/add", response_model=OperationResponse, responses={400: {"model": ErrorResponse}})
@@ -152,6 +160,58 @@ def login_user(user: UserLogin, db: Session = Depends(get_db)):
 
     token = create_access_token({"sub": db_user.email, "user_id": db_user.id})
     return {"access_token": token, "token_type": "bearer"}
+
+
+@app.get("/users/me", response_model=ProfileRead)
+def get_profile(current_user: User = Depends(get_current_user)):
+    return current_user
+
+
+@app.put("/users/me", response_model=ProfileRead)
+def update_profile(
+    profile_update: ProfileUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    existing_username = db.query(User).filter(
+        User.username == profile_update.username,
+        User.id != current_user.id
+    ).first()
+
+    if existing_username:
+        raise HTTPException(status_code=400, detail="Username already exists")
+
+    existing_email = db.query(User).filter(
+        User.email == profile_update.email,
+        User.id != current_user.id
+    ).first()
+
+    if existing_email:
+        raise HTTPException(status_code=400, detail="Email already exists")
+
+    current_user.username = profile_update.username
+    current_user.email = profile_update.email
+
+    db.commit()
+    db.refresh(current_user)
+
+    return current_user
+
+
+@app.put("/users/me/password")
+def change_password(
+    password_change: PasswordChange,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if not verify_password(password_change.current_password, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+
+    current_user.password_hash = hash_password(password_change.new_password)
+
+    db.commit()
+
+    return {"message": "Password changed successfully"}
 
 
 @app.get("/calculations", response_model=list[CalculationRead])
