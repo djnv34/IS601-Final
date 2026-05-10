@@ -20,6 +20,7 @@ playwright install
 ```bash
 docker-compose up --build
 ```
+
 3. Run Playwright E2E Tests:
 ```bash
 pytest tests/e2e/ -v
@@ -37,7 +38,7 @@ pytest -v
 
 5. Docker Hub Image Link:
 ```bash
-https://hub.docker.com/r/daril26/finalProject
+https://hub.docker.com/r/daril26/finalproject
 ```
 
 6. Site Links:

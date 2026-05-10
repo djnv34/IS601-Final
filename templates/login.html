@@ -153,12 +153,16 @@
 
         const data = await response.json();
 
-        if (response.ok) {
+      if (response.ok) {
           localStorage.setItem("token", data.access_token);
           message.innerText = "Login successful";
-        } else {
+
+          setTimeout(() => {
+            window.location.href = "/calculations-page";
+          }, 800);
+      } else {
           message.innerText = data.error || "Invalid credentials";
-        }
+      }
       } catch (error) {
         message.innerText = "Invalid credentials";
       }

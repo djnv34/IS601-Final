@@ -20,6 +20,22 @@
       margin: auto;
     }
 
+    .top-link {
+      text-align: right;
+      margin-bottom: 10px;
+    }
+
+    .top-link a {
+      color: #2a8f3c;
+      font-weight: bold;
+      text-decoration: none;
+      font-size: 18px;
+    }
+
+    .top-link a:hover {
+      text-decoration: underline;
+    }
+
     h1 {
       text-align: center;
       font-size: 42px;
@@ -65,6 +81,10 @@
 </head>
 <body>
   <div class="container">
+    <div class="top-link">
+      <a href="/profile">Profile</a>
+    </div>
+
     <h1>My Calculations</h1>
 
     <form id="calculationForm">
@@ -96,6 +116,11 @@
     }
 
     async function loadCalculations() {
+      if (!token) {
+        message.innerText = "You must login first.";
+        return;
+      }
+
       const response = await fetch("/calculations", {
         headers: {
           "Authorization": "Bearer " + token
@@ -137,9 +162,19 @@
     document.getElementById("calculationForm").addEventListener("submit", async (e) => {
       e.preventDefault();
 
+      if (!token) {
+        message.innerText = "You must login first.";
+        return;
+      }
+
       const a = parseFloat(document.getElementById("a").value);
       const b = parseFloat(document.getElementById("b").value);
       const type = document.getElementById("type").value;
+
+      if (Number.isNaN(a) || Number.isNaN(b)) {
+        message.innerText = "Please enter valid numbers.";
+        return;
+      }
 
       if (type === "Divide" && b === 0) {
         message.innerText = "Cannot divide by zero.";
@@ -170,6 +205,11 @@
       const a = parseFloat(document.getElementById(`a-${id}`).value);
       const b = parseFloat(document.getElementById(`b-${id}`).value);
       const type = document.getElementById(`type-${id}`).value;
+
+      if (Number.isNaN(a) || Number.isNaN(b)) {
+        message.innerText = "Please enter valid numbers.";
+        return;
+      }
 
       if (type === "Divide" && b === 0) {
         message.innerText = "Cannot divide by zero.";

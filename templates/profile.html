@@ -20,6 +20,22 @@
       margin: auto;
     }
 
+    .top-link {
+      text-align: right;
+      margin-bottom: 10px;
+    }
+
+    .top-link a {
+      color: #2a8f3c;
+      font-weight: bold;
+      text-decoration: none;
+      font-size: 18px;
+    }
+
+    .top-link a:hover {
+      text-decoration: underline;
+    }
+
     h1, h2 {
       text-align: center;
     }
@@ -64,6 +80,10 @@
 </head>
 <body>
   <div class="container">
+    <div class="top-link">
+      <a href="/calculations-page">Back to Calculations</a>
+    </div>
+
     <h1>User Profile</h1>
 
     <p id="message"></p>
@@ -98,6 +118,11 @@
     }
 
     async function loadProfile() {
+      if (!token) {
+        message.innerText = "You must login first.";
+        return;
+      }
+
       const response = await fetch("/users/me", {
         headers: {
           "Authorization": "Bearer " + token
@@ -116,6 +141,11 @@
 
     document.getElementById("profileForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+
+      if (!token) {
+        message.innerText = "You must login first.";
+        return;
+      }
 
       const username = document.getElementById("username").value.trim();
       const email = document.getElementById("email").value.trim();
@@ -140,6 +170,11 @@
 
     document.getElementById("passwordForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+
+      if (!token) {
+        message.innerText = "You must login first.";
+        return;
+      }
 
       const current_password = document.getElementById("currentPassword").value;
       const new_password = document.getElementById("newPassword").value;
